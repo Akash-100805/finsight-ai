@@ -99,6 +99,12 @@ def build_evidence(state: AnalysisState) -> tuple[dict[str, dict], dict[str, lis
     weights = [f"{state.holding_info[h.ticker]['security_id']} {metrics[h.ticker].weight * 100:.1f}%" for h in state.holdings if h.ticker in metrics and h.ticker in state.holding_info]
     exposure = ", ".join(f"{k} {v * 100:.1f}%" for k, v in sorted((state.sector_exposure or {}).items(), key=lambda kv: -kv[1])[:5])
     add("portfolio:structure", "portfolio", f"Holding weights: {', '.join(weights) or 'n/a'}. Sector exposure: {exposure or 'n/a'}. Concentration: {', '.join(flags) or 'none'}.")
+    top_h = max(((state.holding_info[h.ticker]["security_id"], metrics[h.ticker].weight) for h in state.holdings if h.ticker in metrics and h.ticker in state.holding_info),
+                key=lambda p: p[1], default=None)
+    top_s = max((state.sector_exposure or {}).items(), key=lambda kv: kv[1], default=None)
+    parts = ([f"Largest holding {top_h[0]} {top_h[1] * 100:.1f}% of the portfolio"] if top_h else []) + ([f"largest sector {top_s[0]} {top_s[1] * 100:.1f}%"] if top_s else [])
+    if parts:
+        add("portfolio:concentration", "portfolio", "; ".join(parts) + ". Concentration is reported here as portfolio structure; it does not by itself flag a stock.")
     framing = {}
     verdicts = {v.ticker: v for v in state.stage2_verdicts or []}
     for item in state.shortlist or []:

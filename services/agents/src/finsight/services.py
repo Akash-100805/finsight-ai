@@ -51,6 +51,6 @@ def build_default_services(run_fn: Callable, finish_fn: Callable) -> Services:
         status["note"] = f"app database not reachable: {type(exc).__name__}"
     log.info("app database: %s", status)
     store = CompositeRunStore(MemoryRunStore(), durable)
-    manager = RunManager(store, run_fn, finish_fn, s.RUNS_MAX_PER_OWNER, s.RUNS_MAX_GLOBAL)
+    manager = RunManager(store, run_fn, finish_fn, s.RUNS_MAX_PER_OWNER, s.AGENTS_MAX_CONCURRENT_RUNS)
     return Services(portfolios=portfolios, runs=store, manager=manager, lookup=lambda sid: news.security_info(sid),
                     search=lambda q, n: news.search_securities(q, n), app_db=status)

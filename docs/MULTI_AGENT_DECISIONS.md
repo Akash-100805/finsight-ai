@@ -52,6 +52,12 @@ prompt) and O1-O4 (M0 approval, 7 Nov 2026). Each entry says what was decided an
 26. **Run accounting** (in the run metadata and `meta.accounting`): LLM calls, repairs and tokens by node (the client attributes each call to the node's thread), retries, cache hits and misses for sector narratives and fundamentals, per-node seconds, duration. **`AGENTS_LLM_MAX_CALLS_PER_RUN` is now 60** (was 8): worst realistic case = 8 sectors x 2 + 8 stocks x (fundamental 2 + recheck 2) + 3 resolutions x 2 + synthesis and one regeneration = 57; a typical run is about 25. At 10 requests a minute that is 2.5 minutes of LLM time at least.
 27. **App database target.** `APP_DB_TARGET` (default `main`) says where portfolios and runs live. If its tables are not migrated, portfolio endpoints answer 503 with the migration command and runs are kept in memory only (`/health` shows `app_db`). To use the API now, set `APP_DB_TARGET=test`.
 
+## Owner changes of 8 Nov (after M4)
+
+28. **Flag rule (supersedes the structural part of #6).** A stock is flagged only when at least one market signal (news sentiment, or the sector signal, which carries the TKG company evidence) is non-neutral and available. Structure alone never flags, however strong (a -0.9 structural read with neutral or insufficient news is not flagged). Structure still enters the fused average when a market signal is present. `core/fusion.py::fuse_and_flag` enforces it; tests in `test_flow.py` and `test_m1.py`.
+29. **Concentration is portfolio evidence.** The top holding % and the top sector % are a code-built evidence item `portfolio:concentration` (next to `portfolio:structure`) that the portfolio overview may cite; it says concentration does not by itself flag a stock.
+30. **Concurrency.** `AGENTS_MAX_CONCURRENT_RUNS` (default 1, replaces `RUNS_MAX_GLOBAL`); the per-owner limit stays at 1. One process-wide rate limiter (`data/ratelimit.py::PROCESS_LIMITER`, requests per minute from `AGENTS_LLM_RPM`) is shared by the LLM client of every run, so the free-tier budget holds across runs. This replaces the per-run spacing noted in #22.
+
 ## Open items carried forward
 
 - The MAIN migration (`python -m finsight.migrate upgrade --target main --confirm-main`) is not run: it waits for M5 and the owner's confirmation.

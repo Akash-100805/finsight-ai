@@ -181,7 +181,7 @@ def test_neutral_and_unavailable_components_are_shown_but_never_averaged_in():
     s = s.model_copy(update={"stage1_structural": {"T0": ok(-0.6)}, "stage1_sentiment": {"T0": ok(0.0)}, "stage1_sector": {"T0": neutral_sector}})
     out = stage1.fusion(s, None)
     assert out["fused_values"]["T0"] == pytest.approx(-0.6)                                  # neither the neutral sentiment (0.0) nor the neutral sector dilutes it
-    assert [x.ticker for x in out["shortlist"]] == ["T0"] and out["shortlist"][0].drivers == [{"signal": "structural", "value": -0.6}]
+    assert out["shortlist"] == []                                                            # structure alone never flags, however strong
     for neutral in (0.0, 0.09, -0.09):                                                       # every component obeys the same band
         for which in ("stage1_structural", "stage1_sentiment", "stage1_sector"):
             mixed = s.model_copy(update={"stage1_structural": {"T0": ok(-0.6)}, "stage1_sentiment": {"T0": ok(-0.6)}, "stage1_sector": {"T0": ok(-0.6)}})
@@ -208,10 +208,25 @@ def test_a_small_shortlist_is_not_padded_and_an_empty_one_is_valid():
 
 def test_fusion_ranks_positive_and_negative_by_absolute_value():
     s = fusion_state(2)
-    s = s.model_copy(update={"stage1_structural": {"T0": {"signal": 0.9, "confidence": 1, "rationale": "", "evidence": {}}, "T1": {"signal": -0.5, "confidence": 1, "rationale": "", "evidence": {}}},
-                             "stage1_sentiment": {}, "stage1_sector": {}})
+    c = lambda x: {"signal": x, "confidence": 1, "rationale": "", "evidence": {}}
+    s = s.model_copy(update={"stage1_structural": {"T0": c(0.9), "T1": c(-0.5)}, "stage1_sentiment": {"T0": c(0.5), "T1": c(-0.5)}, "stage1_sector": {}})
     out = stage1.fusion(s, None)
     assert [x.ticker for x in out["shortlist"]] == ["T1", "T0"] and out["shortlist"][1].reason == ShortlistReason.OPPORTUNITY      # risks fill first
+
+
+def test_structure_alone_never_flags_but_any_non_neutral_market_signal_lets_it_count():
+    c = lambda x: {"signal": x, "confidence": 1, "rationale": "", "evidence": {}}
+    gone = {"unavailable": True, "reason": "insufficient_news", "detail": "", "rationale": "", "evidence": {}}
+    base = fusion_state(1)
+    for market in ({"stage1_sentiment": {}, "stage1_sector": {}}, {"stage1_sentiment": {"T0": c(0.05)}, "stage1_sector": {"T0": c(-0.09)}},
+                   {"stage1_sentiment": {"T0": gone}, "stage1_sector": {"T0": gone}}):
+        s = base.model_copy(update={"stage1_structural": {"T0": c(-0.9)}, **market})
+        out = stage1.fusion(s, None)
+        assert out["shortlist"] == [] and out["not_deep_dived"] == []                      # a -0.9 structural read with only neutral/unavailable news is not flagged
+    one = base.model_copy(update={"stage1_structural": {"T0": c(-0.9)}, "stage1_sentiment": {"T0": c(-0.4)}, "stage1_sector": {}})
+    assert [x.ticker for x in stage1.fusion(one, None)["shortlist"]] == ["T0"]            # sentiment alone is enough (structure -0.9, sentiment -0.4 -> -0.65)
+    two = base.model_copy(update={"stage1_structural": {"T0": c(0.0)}, "stage1_sentiment": {}, "stage1_sector": {"T0": c(-0.5)}})
+    assert [x.ticker for x in stage1.fusion(two, None)["shortlist"]] == ["T0"]            # so is a sector (or TKG company) signal
 
 
 # ── Stage 2 ───────────────────────────────────────────────────────────────────────────────────────────────────────

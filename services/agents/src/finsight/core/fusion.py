@@ -66,7 +66,9 @@ def fuse_and_flag(
             if value is not None:
                 present.append(("sentiment_agent", value))
 
-        if not present:
+        # Structure alone never flags: at least one market signal (sentiment, or sector incl. TKG company evidence) must be present and non-neutral.
+        # Callers pass neutral/unavailable components as absent, so "present" here means "non-neutral".
+        if not any(name != "portfolio_agent" for name, _ in present):
             continue
 
         combined_score = sum(value for _, value in present) / len(present)

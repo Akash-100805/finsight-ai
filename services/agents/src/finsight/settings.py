@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     # which database the API keeps portfolios, holdings and runs in (finsight_app login). MAIN needs the owner's go-ahead for the migrations.
     APP_DB_TARGET: Literal["main", "test"] = "main"
     RUNS_MAX_PER_OWNER: int = 1            # concurrent analyses per owner
-    RUNS_MAX_GLOBAL: int = 2               # concurrent analyses in the process
+    AGENTS_MAX_CONCURRENT_RUNS: int = 1    # concurrent analyses in the process (the free-tier request rate is shared by all runs: see AGENTS_LLM_RPM)
 
     # LangSmith tracing: OFF unless LANGSMITH_TRACING=true and a key is set. Inputs and outputs are redacted (quantities, costs, values, owner ids).
     LANGSMITH_TRACING: bool = False

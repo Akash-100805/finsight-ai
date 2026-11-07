@@ -22,6 +22,7 @@ from typing import Callable, Literal, Protocol, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from finsight.core.privacy import check_prompt
+from finsight.data.ratelimit import PROCESS_LIMITER, RateLimiter  # noqa: F401  (PROCESS_LIMITER is what the service passes to every client)
 from finsight.settings import Settings, SettingsError, get_settings
 
 log = logging.getLogger("finsight.llm")
@@ -128,11 +129,12 @@ def parse_model_json(raw: str, schema: type[T]) -> T:
 
 class LLMClient:
     def __init__(self, settings: Settings | None = None, backend: Backend | None = None, *,
-                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep) -> None:
+                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep, limiter: RateLimiter | None = None) -> None:
         self.settings = settings or get_settings()
         self._backend = backend
         self._clock, self._sleep = clock, sleep
-        self._last_call_at: float | None = None
+        # The service passes PROCESS_LIMITER so every client (one per run) shares one RPM budget; a bare client gets its own, which keeps tests independent.
+        self._limiter = limiter or RateLimiter(clock, sleep)
         self.calls_made = 0
         self.retries_made = 0
         self.records: list[CallRecord] = []
@@ -157,18 +159,13 @@ class LLMClient:
 
     def _attempt(self, model: str, system: str, user: str) -> tuple[RawResponse | None, BaseException | None, float]:
         """One backend attempt, spaced by the RPM. -> (response, error, latency)."""
-        spacing = 60.0 / self.settings.AGENTS_LLM_RPM
-        if self._last_call_at is not None:
-            wait = self._last_call_at + spacing - self._clock()
-            if wait > 0:
-                self._sleep(wait)
+        self._limiter.acquire(self.settings.AGENTS_LLM_RPM)
         started = self._clock()
         try:
             resp, err = self.backend.generate(model, system, user), None
         except Exception as exc:                       # classified below; anything that is not transient is re-raised by the caller
             resp, err = None, exc
-        self._last_call_at = self._clock()
-        return resp, err, self._last_call_at - started
+        return resp, err, self._clock() - started
 
     def _one_call(self, model: str, role: str, system: str, user: str, repaired: bool = False, retry: bool = True) -> RawResponse:
         check_prompt(system, user, self.sentinels)          # the privacy filter: nothing identifying leaves the process

@@ -100,7 +100,8 @@ def test_an_opportunity_needs_every_component_at_or_above_minus_point_one():
     assert blocked["shortlist"] == [] and blocked["fused_values"]["X"] == pytest.approx(0.55)
     edge = stage1.fusion(state_for({"X": (0.9, 0.9, -0.10)}), None)
     assert [s.ticker for s in edge["shortlist"]] == ["X"] and edge["shortlist"][0].reason == ShortlistReason.OPPORTUNITY
-    assert stage1.fusion(state_for({"X": (0.9, None, None)}), None)["shortlist"][0].reason == ShortlistReason.OPPORTUNITY       # unavailable is not a negative component
+    assert stage1.fusion(state_for({"X": (0.9, 0.9, None)}), None)["shortlist"][0].reason == ShortlistReason.OPPORTUNITY       # unavailable is not a negative component
+    assert stage1.fusion(state_for({"X": (0.9, None, None)}), None)["shortlist"] == []                                          # and structure alone never flags
 
 
 def test_the_opportunity_threshold_and_guard_are_settings():

@@ -10,6 +10,7 @@ from typing import Any, Callable
 from finsight.data import fundamentals, news, prices
 from finsight.data.app_store import MemoryAppStore, default_app_store
 from finsight.data.llm import LLMClient
+from finsight.data.ratelimit import PROCESS_LIMITER
 from finsight.data.sector_signal import SectorSignalProvider, get_sector_provider
 from finsight.settings import Settings, get_settings
 
@@ -37,7 +38,7 @@ def default_deps(target: str = "main", settings: Settings | None = None, llm: LL
     s = settings or get_settings()
     provider = get_sector_provider(s, target=target)
     deps = Deps(
-        settings=s, llm=llm or LLMClient(s),
+        settings=s, llm=llm or LLMClient(s, limiter=PROCESS_LIMITER),
         security_info=lambda t: news.security_info(t, target=target),
         current_price=prices.current_price,
         price_history=lambda sid, period: prices.price_history(sid, period),

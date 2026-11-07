@@ -373,7 +373,7 @@ def test_the_default_call_budget_covers_a_busy_run():
     s = Settings(_env_file=None)
     worst_realistic = 8 * 2 + 8 * (2 + 2) + 3 * 2 + 3            # sectors, stocks (fundamental + recheck, each with a retry), resolutions, synthesis + regeneration
     assert s.AGENTS_LLM_MAX_CALLS_PER_RUN == 60 and worst_realistic <= s.AGENTS_LLM_MAX_CALLS_PER_RUN
-    assert (s.RUNS_MAX_PER_OWNER, s.RUNS_MAX_GLOBAL) == (1, 2)
+    assert (s.RUNS_MAX_PER_OWNER, s.AGENTS_MAX_CONCURRENT_RUNS) == (1, 1)
 
 
 # ── LangSmith tracing and redaction ──────────────────────────────────────────────────────────────────────────────

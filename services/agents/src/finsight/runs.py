@@ -2,7 +2,7 @@
 
 POST returns 202 {run_id} at once; the analysis runs on a worker thread. The progress hook records, for each of the graph's stages, its status, a line of real
 counts (from the node's own output), seconds, LLM calls and timestamps - in an in-memory registry (always) and in app.analysis_runs (best effort). The hook
-only observes: node outputs are untouched. At most `RUNS_MAX_PER_OWNER` (1) runs per owner and `RUNS_MAX_GLOBAL` (2) in the process; beyond that: Busy -> HTTP 429.
+only observes: node outputs are untouched. At most `RUNS_MAX_PER_OWNER` (1) runs per owner and `AGENTS_MAX_CONCURRENT_RUNS` (1) in the process; beyond that: Busy -> HTTP 429.
 """
 from __future__ import annotations
 
