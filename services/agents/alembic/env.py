@@ -23,6 +23,15 @@ def run_migrations_online() -> None:
     engine.dispose()
 
 
+def run_migrations_offline() -> None:
+    """Preview: emit the SQL to stdout without connecting (python -m finsight.migrate upgrade --sql)."""
+    context.configure(url="postgresql://offline/preview", target_metadata=None, literal_binds=True, dialect_opts={"paramstyle": "named"},
+                      version_table="alembic_version", version_table_schema="app", transaction_per_migration=True)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 if context.is_offline_mode():
-    raise RuntimeError("Offline mode is not supported for the app migrations")
-run_migrations_online()
+    run_migrations_offline()
+else:
+    run_migrations_online()
